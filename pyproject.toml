@@ -3,7 +3,7 @@ requires = ["setuptools>=45", "wheel", "numpy"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "walnutpi_csi"
+name = "walnutpi_isp"
 version = "1.0.0"
 description = "A module to capture the csi camera on walnutpi board"
 readme = "README.md"
