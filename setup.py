@@ -26,12 +26,12 @@ if _model is not None:
         ext_modules = [
             Extension(
                 "_aw_isp",
-                sources=["walnutpi_csi/aw_isp/py_isp.c"],
+                sources=["walnutpi_isp/_aw_isp/py_isp.c"],
                 libraries=["AWIspApi"],
                 library_dirs=[
                     current_dir,
                 ],
-                include_dirs=[os.path.join(current_dir, "walnutpi_csi/aw_isp/")],
+                include_dirs=[os.path.join(current_dir, "walnutpi_isp/_aw_isp/")],
             )
         ]
 
