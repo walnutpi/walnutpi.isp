@@ -8,66 +8,52 @@
 typedef struct
 {
     int isp_id;
+    AWIspApi *isp;  // 添加 isp 指针
 } thread_args_t;
 
 void *isp_thread(void *arg)
 {
-    int original_stdout = dup(STDOUT_FILENO);
-    int original_stderr = dup(STDERR_FILENO);
-    
-    // 重定向标准输出和错误输出到 /dev/null
-    int dev_null = open("/dev/null", O_WRONLY);
-    // dup2(dev_null, STDOUT_FILENO);
-    // dup2(dev_null, STDERR_FILENO);
-    // close(dev_null);
-    
     thread_args_t *args = (thread_args_t *)arg;
     int isp_id = args->isp_id;
+    AWIspApi *isp = args->isp;
 
     int ret = 0;
-    AWIspApi *isp;
-    isp = CreateAWIspApi();
-
-    isp->ispApiInit();
-    isp_id = isp->ispGetIspId(0);
-    printf("isp_id:%d\n", isp_id); 
-
     ret = isp->ispStart(isp_id);
     if (ret < 0)
     {
-        printf("isp start err!\n"); 
+        printf("isp start err!\n");
     }
 
     isp->ispWaitToExit(isp_id);
     isp->ispApiUnInit();
     DestroyAWIspApi(isp);
 
-    // 恢复原始的标准输出和错误输出
-    // dup2(original_stdout, STDOUT_FILENO);
-    // dup2(original_stderr, STDERR_FILENO);
-    // close(original_stdout);
-    // close(original_stderr);
-    
     free(args);
     return NULL;
 }
 
 static PyObject *aw_isp_start(PyObject *self, PyObject *args)
 {
-    int isp_id;
+    int video_id;
 
-    if (!PyArg_ParseTuple(args, "i", &isp_id))
-    {
-        return NULL;
-    }
+    if (!PyArg_ParseTuple(args, "i", &video_id))
+        Py_RETURN_FALSE;
+    AWIspApi *isp;
+    isp = CreateAWIspApi();
+    isp->ispApiInit();
+    int isp_id = isp->ispGetIspId(video_id);
+    if(isp_id < 0)
+        Py_RETURN_FALSE;
 
+    
     thread_args_t *thread_args = malloc(sizeof(thread_args_t));
     if (!thread_args)
     {
         PyErr_SetString(PyExc_MemoryError, "Failed to allocate memory for thread arguments");
-        return NULL;
+        Py_RETURN_FALSE;
     }
     thread_args->isp_id = isp_id;
+    thread_args->isp = isp;
 
     // 创建线程
     pthread_t thread;
@@ -76,13 +62,13 @@ static PyObject *aw_isp_start(PyObject *self, PyObject *args)
     {
         free(thread_args);
         PyErr_SetString(PyExc_RuntimeError, "Failed to create thread");
-        return NULL;
+        Py_RETURN_FALSE;
     }
 
     // 分离线程，让系统自动回收资源
     pthread_detach(thread);
 
-    Py_RETURN_NONE;
+    Py_RETURN_TRUE;
 }
 
 static PyMethodDef AwIspMethods[] = {
